@@ -141,3 +141,24 @@ def test_unanswered_report_groups_and_masks(client):
     zoom = next(t for t in body["topics"] if "zoom" in t["topic"])
     assert zoom["count"] >= 2
     assert all("a@b.com" not in ex for t in body["topics"] for ex in t["examples"])
+
+
+@pytest.mark.parametrize("k,role", [(ADMIN, "admin"), (EDITOR, "editor"), (MANAGER, "manager")])
+def test_me_returns_role(client, k, role):
+    assert client.get("/me", headers=key(k)).json()["role"] == role
+
+
+def test_me_without_key_is_401(client):
+    assert client.get("/me").status_code == 401
+
+
+def test_only_editors_can_list_docs(client):
+    assert client.get("/docs", headers=key(ADMIN)).status_code == 403
+    assert client.get("/docs", headers=key(MANAGER)).status_code == 403
+    docs = client.get("/docs", headers=key(EDITOR)).json()["docs"]
+    assert {d["doc_id"] for d in docs} >= {"D-01", "D-06"}
+
+
+def test_builtin_api_docs_do_not_shadow_docs_endpoint(client):
+    assert client.get("/docs").status_code == 401
+    assert client.get("/api-docs").status_code == 200

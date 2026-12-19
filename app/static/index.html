@@ -8,123 +8,256 @@
   :root {
     --ink: #1f2328; --muted: #5f6368; --line: #e4ded6;
     --accent: #b4532a; --accent-dark: #93421f; --accent-soft: #fbeee6;
-    --warn-bg: #fff6e8; --warn-line: #e7c08a;
+    --warn-bg: #fff6e8; --warn-line: #e7c08a; --ok: #2f6b4f; --danger: #a12c2c;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink);
     background: linear-gradient(135deg, #fbf7f2 0%, #f9e9df 45%, #e7f0e6 100%);
-    display: flex; align-items: center; justify-content: center; padding: 32px 16px;
+    display: flex; justify-content: center; padding: 32px 16px;
   }
   .panel {
-    width: 100%; max-width: 1080px; background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 18px; box-shadow: 0 20px 60px rgba(60, 40, 20, 0.08); padding: 56px 56px 48px;
-    display: grid; grid-template-columns: 5fr 7fr; gap: 56px;
+    width: 100%; max-width: 1080px; align-self: flex-start; background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 18px; box-shadow: 0 20px 60px rgba(60, 40, 20, 0.08);
+    padding: 28px 56px 48px;
   }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 36px; }
+  .brand { font-weight: 600; font-size: 15px; letter-spacing: 0.2px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab { background: transparent; border: 1px solid var(--ink); color: var(--ink); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .tab.active, .tab:hover { background: var(--ink); color: #fff; }
+  .who { font-size: 13px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+  .role-badge { background: var(--accent-soft); color: var(--accent-dark); border-radius: 999px; padding: 3px 10px; font-size: 12px; text-transform: capitalize; }
+  .link { background: none; border: 0; color: var(--accent-dark); cursor: pointer; font-size: 13px; text-decoration: underline; font-family: inherit; padding: 0; }
+  .grid { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; }
   h1 { font-size: 40px; font-weight: 600; margin: 0 0 14px; letter-spacing: -0.5px; }
   .lead { color: var(--muted); font-size: 16px; line-height: 1.6; margin: 0 0 28px; }
-  .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin: 0 0 10px; }
-  .key input {
-    width: 100%; max-width: 300px; padding: 9px 12px; font-size: 14px; border: 1px solid var(--line);
-    border-radius: 10px; background: #fff; margin-bottom: 28px;
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin: 0 0 8px; display: block; }
+  input, textarea {
+    width: 100%; padding: 11px 14px; font-size: 15px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-family: inherit; color: var(--ink);
   }
+  textarea { min-height: 180px; resize: vertical; line-height: 1.5; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .field { margin-bottom: 16px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .chips { display: flex; flex-wrap: wrap; gap: 10px; }
-  .chip {
-    background: transparent; color: var(--ink); border: 1px solid var(--ink); border-radius: 999px;
-    padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: inherit;
-  }
+  .chip { background: transparent; color: var(--ink); border: 1px solid var(--ink); border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: inherit; }
   .chip:hover, .chip.active { background: var(--ink); color: #fff; }
-  form { display: flex; gap: 10px; margin-bottom: 8px; }
-  form input {
-    flex: 1; padding: 13px 16px; font-size: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
-  }
-  form input:focus, .key input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
-  .btn {
-    background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 12px 20px;
-    font-size: 15px; font-family: inherit; cursor: pointer; text-decoration: none; display: inline-block;
-  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  form.ask { display: flex; gap: 10px; margin-bottom: 8px; }
+  form.ask input { flex: 1; font-size: 16px; padding: 13px 16px; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 12px 20px; font-size: 15px; font-family: inherit; cursor: pointer; text-decoration: none; display: inline-block; }
   .btn:hover { background: var(--accent-dark); }
-  .error { color: #a12c2c; font-size: 14px; min-height: 20px; margin: 0 0 8px; }
-  .answers { margin-top: 8px; }
+  .btn.secondary { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .btn.secondary:hover { background: var(--ink); color: #fff; }
+  .btn.small { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .btn.danger:hover { background: var(--danger); color: #fff; }
+  .msg { font-size: 14px; min-height: 20px; margin: 8px 0; }
+  .msg.error { color: var(--danger); }
+  .msg.ok { color: var(--ok); }
   details { border-bottom: 1px solid var(--line); padding: 4px 0; }
-  summary {
-    list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-    gap: 16px; padding: 14px 0; font-size: 17px;
-  }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; font-size: 17px; }
   summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; font-size: 24px; font-weight: 300; color: var(--ink); }
+  summary::after { content: "+"; font-size: 24px; font-weight: 300; }
   details[open] summary::after { content: "\2212"; }
   .from { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
   .quote { margin: 0 0 10px; padding-left: 14px; border-left: 3px solid var(--accent); line-height: 1.6; color: #3a3f45; }
   .refusal { margin: 0 0 10px; padding: 12px 14px; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; line-height: 1.5; }
   .note { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
-  .empty { color: var(--muted); font-size: 15px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .support {
-    margin-top: 28px; padding: 22px 24px; border-radius: 14px; background: rgba(255, 255, 255, 0.85); border: 1px solid #f1e7de;
-  }
-  .support h2 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
-  .support p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-  .hidden { display: none; }
+  .empty { color: var(--muted); font-size: 15px; padding: 14px 0; border-bottom: 1px solid var(--line); margin: 0; }
+  .card { margin-top: 28px; padding: 22px 24px; border-radius: 14px; background: rgba(255, 255, 255, 0.85); border: 1px solid #f1e7de; }
+  .card h2 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  .card p { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .signin { max-width: 440px; margin: 40px auto 24px; }
+  .page-item { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+  .page-title { font-size: 16px; margin: 0 0 4px; }
+  .page-meta { font-size: 13px; color: var(--muted); margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: rgba(255, 255, 255, 0.7); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); font-weight: 600; background: rgba(255, 255, 255, 0.9); }
+  .count { font-weight: 600; font-size: 16px; }
+  .examples { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .action { text-transform: capitalize; }
+  .view-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .view-head .lead { margin: 0; }
+  .hidden { display: none !important; }
   @media (max-width: 820px) {
-    .panel { grid-template-columns: 1fr; padding: 32px 24px; gap: 32px; }
+    .panel { padding: 24px 20px 32px; }
+    .grid { grid-template-columns: 1fr; gap: 32px; }
     h1 { font-size: 32px; }
+    th, td { padding: 9px 8px; }
   }
 </style>
 </head>
 <body>
 <main class="panel">
-  <section>
-    <h1>Ask the docs</h1>
-    <p class="lead">Answers come straight from Solstice's help pages. If the pages don't cover your question, we'll say so instead of guessing.</p>
-    <div class="key">
-      <p class="label">Access key</p>
-      <input id="access-key" type="password" placeholder="Paste your access key" autocomplete="off">
+  <header class="topbar">
+    <div class="brand">Solstice Help</div>
+    <nav id="tabs" class="tabs hidden" aria-label="Sections"></nav>
+    <div id="who" class="who hidden">
+      <span id="who-name"></span><span id="who-role" class="role-badge"></span>
+      <button id="sign-out" class="link" type="button">Sign out</button>
     </div>
-    <p class="label">Popular questions</p>
-    <div id="chips" class="chips"></div>
+  </header>
+
+  <section id="view-signin" class="signin">
+    <h1>Sign in</h1>
+    <p class="lead">Use the access key your team gave you. Your role decides what you can see.</p>
+    <form id="signin-form">
+      <label class="label" for="signin-key">Access key</label>
+      <div class="row"><input id="signin-key" type="password" autocomplete="off" style="flex:1"><button class="btn" type="submit">Sign in</button></div>
+      <p id="signin-msg" class="msg error"></p>
+    </form>
   </section>
 
-  <section>
-    <form id="ask-form">
-      <input id="question" maxlength="500" placeholder="e.g. How do I reset my password?" autocomplete="off" aria-label="Your question">
-      <button class="btn" type="submit">Ask</button>
-    </form>
-    <p id="error" class="error"></p>
-    <div id="answers" class="answers">
-      <p id="empty" class="empty">Your answers will appear here.</p>
+  <section id="view-ask" class="grid hidden">
+    <div>
+      <h1>Ask the docs</h1>
+      <p class="lead">Answers come straight from Solstice's help pages. If the pages don't cover your question, we'll say so instead of guessing.</p>
+      <p class="label">Popular questions</p>
+      <div id="chips" class="chips"></div>
     </div>
-    <div class="support">
-      <h2>Still have questions?</h2>
-      <p>Our support team will help with anything the help pages don't cover.</p>
-      <a id="support-link" class="btn" href="#">Contact Support</a>
+    <div>
+      <form id="ask-form" class="ask">
+        <input id="question" maxlength="500" placeholder="e.g. How do I reset my password?" autocomplete="off" aria-label="Your question">
+        <button class="btn" type="submit">Ask</button>
+      </form>
+      <p id="ask-msg" class="msg error"></p>
+      <div id="answers"><p id="answers-empty" class="empty">Your answers will appear here.</p></div>
+      <div class="card">
+        <h2>Still have questions?</h2>
+        <p>Our support team will help with anything the help pages don't cover.</p>
+        <a id="support-link" class="btn" href="#">Contact Support</a>
+      </div>
     </div>
+  </section>
+
+  <section id="view-pages" class="grid hidden">
+    <div>
+      <h1>Help pages</h1>
+      <p class="lead">Add a page or update one. Saving with an existing ID replaces that page. Changes are searchable straight away and recorded in the audit log.</p>
+      <form id="page-form">
+        <div class="field"><label class="label" for="page-id">Page ID</label><input id="page-id" maxlength="20" placeholder="e.g. D-07"><div class="hint">Letters, numbers and hyphens, up to 20 characters.</div></div>
+        <div class="field"><label class="label" for="page-title">Title</label><input id="page-title" maxlength="200" placeholder="e.g. Webinar Recordings"></div>
+        <div class="field"><label class="label" for="page-content">Content</label><textarea id="page-content" maxlength="20000" placeholder="Write the help text admins should see."></textarea></div>
+        <div class="row"><button class="btn" type="submit">Save page</button><button id="page-clear" class="btn secondary" type="button">Clear</button></div>
+        <p id="page-msg" class="msg"></p>
+      </form>
+    </div>
+    <div>
+      <p class="label" id="pages-count">Pages</p>
+      <div id="pages-list"></div>
+    </div>
+  </section>
+
+  <section id="view-unanswered" class="hidden">
+    <div class="view-head">
+      <div><h1>Unanswered questions</h1><p class="lead">Questions the docs couldn't answer, grouped by topic. The most asked topics are the pages to write next.</p></div>
+      <button id="unanswered-refresh" class="btn secondary small" type="button">Refresh</button>
+    </div>
+    <p id="unanswered-msg" class="msg error"></p>
+    <table><thead><tr><th>Times asked</th><th>Question</th><th>Last asked</th></tr></thead><tbody id="unanswered-rows"></tbody></table>
+  </section>
+
+  <section id="view-audit" class="hidden">
+    <div class="view-head">
+      <div><h1>Audit log</h1><p class="lead">Every change to the help pages, newest first, with who made it.</p></div>
+      <button id="audit-refresh" class="btn secondary small" type="button">Refresh</button>
+    </div>
+    <p id="audit-msg" class="msg error"></p>
+    <table><thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Page</th></tr></thead><tbody id="audit-rows"></tbody></table>
   </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+const VIEWS = ["signin", "ask", "pages", "unanswered", "audit"];
+const TAB_LABELS = { ask: "Ask", pages: "Help pages", unanswered: "Unanswered", audit: "Audit log" };
+const ROLE_VIEWS = { admin: ["ask"], editor: ["ask", "pages", "unanswered"], manager: ["ask", "unanswered", "audit"] };
+let accessKey = "";
+let currentUser = null;
 let supportEmail = "support@solstice.example";
-
-function loadKey() {
-  try { return sessionStorage.getItem("accessKey") || ""; } catch (e) { return ""; }
-}
-function saveKey(key) {
-  try { sessionStorage.setItem("accessKey", key); } catch (e) {}
-}
-function setSupportLink(question) {
-  const body = question ? `My question: ${question}` : "";
-  $("support-link").href = `mailto:${supportEmail}?subject=${encodeURIComponent("Help with Solstice")}&body=${encodeURIComponent(body)}`;
-}
-function showError(message) { $("error").textContent = message || ""; }
+let suggestionsLoaded = false;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+  if (text !== undefined && text !== null) node.textContent = String(text);
   return node;
+}
+function setMsg(id, text, kind) {
+  $(id).textContent = text || "";
+  $(id).className = "msg " + (kind || "error");
+}
+function store(key) { try { key ? sessionStorage.setItem("accessKey", key) : sessionStorage.removeItem("accessKey"); } catch (e) {} }
+function stored() { try { return sessionStorage.getItem("accessKey") || ""; } catch (e) { return ""; } }
+
+async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}), Authorization: `Bearer ${accessKey}` };
+  if (options.body) headers["Content-Type"] = "application/json";
+  const res = await fetch(path, { ...options, headers });
+  if (res.status === 401 && currentUser) { signOut("Your session ended. Please sign in again."); }
+  return res;
+}
+
+function showView(name) {
+  for (const v of VIEWS) $(`view-${v}`).classList.toggle("hidden", v !== name);
+  for (const t of $("tabs").children) t.classList.toggle("active", t.dataset.view === name);
+  if (name === "pages") loadPages();
+  if (name === "unanswered") loadUnanswered();
+  if (name === "audit") loadAudit();
+}
+
+function renderTabs(role) {
+  $("tabs").replaceChildren();
+  for (const view of ROLE_VIEWS[role] || ["ask"]) {
+    const tab = el("button", "tab", TAB_LABELS[view]);
+    tab.type = "button";
+    tab.dataset.view = view;
+    tab.addEventListener("click", () => showView(view));
+    $("tabs").appendChild(tab);
+  }
+  $("tabs").classList.toggle("hidden", (ROLE_VIEWS[role] || []).length < 2);
+}
+
+async function signIn(key, silent) {
+  if (!key) { if (!silent) setMsg("signin-msg", "Enter your access key."); return; }
+  accessKey = key;
+  let res;
+  try { res = await fetch("/me", { headers: { Authorization: `Bearer ${key}` } }); }
+  catch (e) { setMsg("signin-msg", "Can't reach the server. Please try again."); return; }
+  if (res.status === 401) { accessKey = ""; store(""); if (!silent) setMsg("signin-msg", "That access key isn't valid."); return; }
+  if (res.status === 503) { setMsg("signin-msg", "Sign-in isn't set up on the server yet."); return; }
+  if (!res.ok) { setMsg("signin-msg", "Something went wrong. Please try again."); return; }
+  currentUser = await res.json();
+  store(key);
+  setMsg("signin-msg", "");
+  $("signin-key").value = "";
+  $("who-name").textContent = currentUser.name;
+  $("who-role").textContent = currentUser.role;
+  $("who").classList.remove("hidden");
+  renderTabs(currentUser.role);
+  if (!suggestionsLoaded) loadSuggestions();
+  showView("ask");
+}
+
+function signOut(message) {
+  accessKey = ""; currentUser = null; store("");
+  $("who").classList.add("hidden");
+  $("tabs").classList.add("hidden");
+  $("answers").replaceChildren(el("p", "empty", "Your answers will appear here."));
+  showView("signin");
+  setMsg("signin-msg", message || "");
+}
+
+function setSupportLink(question) {
+  const body = question ? `My question: ${question}` : "";
+  $("support-link").href = `mailto:${supportEmail}?subject=${encodeURIComponent("Help with Solstice")}&body=${encodeURIComponent(body)}`;
 }
 
 function addAnswer(question, data) {
-  $("empty").classList.add("hidden");
+  const placeholder = $("answers").querySelector(".empty");
+  if (placeholder) placeholder.remove();
   for (const d of $("answers").querySelectorAll("details")) d.open = false;
   const item = el("details");
   item.open = true;
@@ -143,47 +276,139 @@ function addAnswer(question, data) {
 
 async function ask(question) {
   question = question.trim();
-  if (question.length < 3) { showError("Type a question of at least 3 characters."); return; }
-  const key = $("access-key").value.trim();
-  if (!key) { showError("Enter your access key first."); $("access-key").focus(); return; }
-  showError("");
+  if (question.length < 3) { setMsg("ask-msg", "Type a question of at least 3 characters."); return; }
+  setMsg("ask-msg", "");
   let res;
-  try {
-    res = await fetch("/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
-      body: JSON.stringify({ question }),
-    });
-  } catch (e) { showError("Can't reach the server. Please try again."); return; }
-  if (res.status === 401) { showError("That access key isn't valid."); return; }
-  if (res.status === 403) { showError("Your role can't ask questions."); return; }
-  if (res.status === 503) { showError("Sign-in isn't set up on the server yet."); return; }
-  if (res.status === 429) { showError("Too many questions. Please wait a moment."); return; }
-  if (!res.ok) { showError("Something went wrong. Please try again."); return; }
+  try { res = await api("/ask", { method: "POST", body: JSON.stringify({ question }) }); }
+  catch (e) { setMsg("ask-msg", "Can't reach the server. Please try again."); return; }
+  if (res.status === 429) { setMsg("ask-msg", "Too many questions. Please wait a moment."); return; }
+  if (res.status === 401) return;
+  if (!res.ok) { setMsg("ask-msg", "Something went wrong. Please try again."); return; }
   addAnswer(question, await res.json());
 }
 
-$("access-key").value = loadKey();
-$("access-key").addEventListener("input", () => { saveKey($("access-key").value.trim()); showError(""); });
-$("question").addEventListener("input", () => showError(""));
-$("ask-form").addEventListener("submit", (e) => { e.preventDefault(); ask($("question").value); });
-setSupportLink("");
+function loadSuggestions() {
+  fetch("/suggestions").then((r) => r.json()).then((data) => {
+    suggestionsLoaded = true;
+    supportEmail = data.support_email || supportEmail;
+    setSupportLink("");
+    for (const s of data.suggestions) {
+      const chip = el("button", "chip", s.question);
+      chip.type = "button";
+      chip.addEventListener("click", () => {
+        for (const c of document.querySelectorAll(".chip")) c.classList.remove("active");
+        chip.classList.add("active");
+        $("question").value = s.question;
+        ask(s.question);
+      });
+      $("chips").appendChild(chip);
+    }
+  }).catch(() => {});
+}
 
-fetch("/suggestions").then((r) => r.json()).then((data) => {
-  supportEmail = data.support_email || supportEmail;
-  setSupportLink("");
-  for (const s of data.suggestions) {
-    const chip = el("button", "chip", s.question);
-    chip.type = "button";
-    chip.addEventListener("click", () => {
-      for (const c of document.querySelectorAll(".chip")) c.classList.remove("active");
-      chip.classList.add("active");
-      $("question").value = s.question;
-      ask(s.question);
+async function loadPages() {
+  const res = await api("/docs");
+  if (!res.ok) { $("pages-list").replaceChildren(el("p", "empty", "Couldn't load pages.")); return; }
+  const docs = (await res.json()).docs;
+  $("pages-count").textContent = `Pages (${docs.length})`;
+  $("pages-list").replaceChildren();
+  for (const doc of docs) {
+    const item = el("div", "page-item");
+    const info = el("div");
+    info.appendChild(el("p", "page-title", doc.title));
+    info.appendChild(el("p", "page-meta", `${doc.doc_id} · ${doc.content.split(/\s+/).filter(Boolean).length} words`));
+    const actions = el("div", "row");
+    const edit = el("button", "btn secondary small", "Edit");
+    edit.type = "button";
+    edit.addEventListener("click", () => {
+      $("page-id").value = doc.doc_id; $("page-title").value = doc.title; $("page-content").value = doc.content;
+      setMsg("page-msg", `Editing ${doc.doc_id}. Save to replace it.`, "ok");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
-    $("chips").appendChild(chip);
+    const del = el("button", "btn danger small", "Delete");
+    del.type = "button";
+    del.addEventListener("click", () => deletePage(doc.doc_id, doc.title));
+    actions.append(edit, del);
+    item.append(info, actions);
+    $("pages-list").appendChild(item);
   }
-}).catch(() => {});
+  if (!docs.length) $("pages-list").appendChild(el("p", "empty", "No pages yet."));
+}
+
+async function savePage(e) {
+  e.preventDefault();
+  const doc = { doc_id: $("page-id").value.trim(), title: $("page-title").value.trim(), content: $("page-content").value.trim() };
+  if (!/^[A-Za-z0-9-]{1,20}$/.test(doc.doc_id)) { setMsg("page-msg", "Page ID: letters, numbers and hyphens only, up to 20 characters."); return; }
+  if (!doc.title || !doc.content) { setMsg("page-msg", "Title and content are both required."); return; }
+  const res = await api("/docs", { method: "POST", body: JSON.stringify(doc) });
+  if (res.status === 422) { setMsg("page-msg", "Some fields aren't valid. Check the ID, title and content."); return; }
+  if (res.status === 403) { setMsg("page-msg", "Your role can't change pages."); return; }
+  if (!res.ok) { setMsg("page-msg", "Couldn't save the page. Please try again."); return; }
+  const body = await res.json();
+  setMsg("page-msg", `Page ${body.doc_id} ${body.action}. It's searchable now.`, "ok");
+  loadPages();
+}
+
+async function deletePage(docId, title) {
+  if (!window.confirm(`Delete "${title}" (${docId})? Admins will no longer get answers from it.`)) return;
+  const res = await api(`/docs/${encodeURIComponent(docId)}`, { method: "DELETE" });
+  if (!res.ok) { setMsg("page-msg", "Couldn't delete the page."); return; }
+  setMsg("page-msg", `Page ${docId} deleted.`, "ok");
+  loadPages();
+}
+
+function emptyRow(tbody, cols, text) {
+  const tr = el("tr"); const td = el("td", "empty", text); td.colSpan = cols; tr.appendChild(td); tbody.replaceChildren(tr);
+}
+
+async function loadUnanswered() {
+  setMsg("unanswered-msg", "");
+  const res = await api("/unanswered");
+  if (!res.ok) { setMsg("unanswered-msg", "Couldn't load the report."); return; }
+  const topics = (await res.json()).topics;
+  const tbody = $("unanswered-rows");
+  if (!topics.length) { emptyRow(tbody, 3, "No unanswered questions yet."); return; }
+  tbody.replaceChildren();
+  for (const t of topics) {
+    const tr = el("tr");
+    tr.appendChild(el("td", "count", t.count));
+    const q = el("td");
+    q.appendChild(el("div", "", t.examples[0]));
+    if (t.examples.length > 1) q.appendChild(el("div", "examples", `Also asked as: ${t.examples.slice(1).join(" · ")}`));
+    tr.appendChild(q);
+    tr.appendChild(el("td", "", t.last_asked.replace("T", " ").replace("Z", "")));
+    tbody.appendChild(tr);
+  }
+}
+
+async function loadAudit() {
+  setMsg("audit-msg", "");
+  const res = await api("/audit");
+  if (!res.ok) { setMsg("audit-msg", "Couldn't load the audit log."); return; }
+  const entries = (await res.json()).entries;
+  const tbody = $("audit-rows");
+  if (!entries.length) { emptyRow(tbody, 4, "No changes yet."); return; }
+  tbody.replaceChildren();
+  for (const e of entries) {
+    const tr = el("tr");
+    tr.appendChild(el("td", "", e.ts.replace("T", " ").replace("Z", "")));
+    tr.appendChild(el("td", "", `${e.user} (${e.role})`));
+    tr.appendChild(el("td", "action", e.action));
+    tr.appendChild(el("td", "", e.doc_id));
+    tbody.appendChild(tr);
+  }
+}
+
+$("signin-form").addEventListener("submit", (e) => { e.preventDefault(); signIn($("signin-key").value.trim(), false); });
+$("sign-out").addEventListener("click", () => signOut(""));
+$("ask-form").addEventListener("submit", (e) => { e.preventDefault(); ask($("question").value); });
+$("question").addEventListener("input", () => setMsg("ask-msg", ""));
+$("page-form").addEventListener("submit", savePage);
+$("page-clear").addEventListener("click", () => { $("page-form").reset(); setMsg("page-msg", ""); });
+$("unanswered-refresh").addEventListener("click", loadUnanswered);
+$("audit-refresh").addEventListener("click", loadAudit);
+setSupportLink("");
+signIn(stored(), true);
 </script>
 </body>
 </html>

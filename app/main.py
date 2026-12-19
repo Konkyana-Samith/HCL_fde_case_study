@@ -87,7 +87,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Solstice Docs Q&A", lifespan=lifespan)
+app = FastAPI(title="Solstice Docs Q&A", lifespan=lifespan, docs_url="/api-docs", redoc_url=None)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -131,6 +131,11 @@ def health(request: Request):
 @app.get("/suggestions")
 def suggestions(request: Request):
     return {"suggestions": request.app.state.suggestions, "support_email": settings.support_email}
+
+
+@app.get("/me")
+def me(user: User = Depends(require(*ANY_ROLE))):
+    return {"name": user.name, "role": user.role}
 
 
 @app.post("/ask")
@@ -190,6 +195,11 @@ def _audit(app_state, user: User, action: str, doc_id: str) -> None:
     _log("audit", **entry)
     with app_state.write_lock:
         _append_jsonl(settings.audit_path, entry)
+
+
+@app.get("/docs")
+def list_docs(request: Request, user: User = Depends(require(*EDITORS))):
+    return {"docs": request.app.state.docs}
 
 
 @app.post("/docs")

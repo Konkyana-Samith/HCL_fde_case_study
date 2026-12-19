@@ -4,7 +4,7 @@ New admins type a question and get the exact passage from the docs that answers 
 
 ## What I built
 
-- **Authentication and roles:** every request carries a personal access key. **Admin** asks questions; **editor** also adds, updates and deletes help pages and reads the unanswered report; **manager** also reads the unanswered report and the audit log
+- **Authentication and roles:** a sign-in page with a personal access key; the page shows each role its own tabs. **Admin** asks questions; **editor** also manages help pages and reads the unanswered report; **manager** also reads the unanswered report and the audit log
 - **Validation:** questions 3–500 characters, docs checked on upload and on load, 30 questions per minute per user
 - Chunking that loses no text (the starter chunker dropped the end of every doc)
 - BM25 word search plus a local embedding model (no external API at question time)
@@ -12,7 +12,7 @@ New admins type a question and get the exact passage from the docs that answers 
 - **Doc management:** editors add or delete pages; the index is rebuilt and swapped in one step; every change is in the **audit log** with the editor's name
 - **Unanswered-question report:** refused questions grouped by shared words, sorted by how often they're asked
 - A search page with search-verified suggested questions and a contact-support link on refusals
-- PII masking, keyword-only fallback, an evaluation script and 71 tests
+- PII masking, keyword-only fallback, an evaluation script and 77 tests
 
 ## Requirement → file
 
@@ -24,7 +24,7 @@ New admins type a question and get the exact passage from the docs that answers 
 | Say "I don't know" instead of making things up | `app/retriever.py` (`_gate`) |
 | Editors upload docs; audit of who changed what | `app/main.py` (`POST /docs`, `DELETE /docs`, `GET /audit`) |
 | Report unanswered questions | `app/reports.py`, `app/main.py` (`GET /unanswered`) |
-| Plain-English question box | `app/static/index.html` |
+| Question box, and role-based pages for editors and managers | `app/static/index.html` |
 | Run end-to-end on the 5 questions | `scripts/evaluate.py` |
 | Optional LLM use | `scripts/generate_suggestions.py` (offline suggested questions) |
 | Rate limit, PII masking | `app/guard.py` |
@@ -38,11 +38,11 @@ New admins type a question and get the exact passage from the docs that answers 
 
 | Endpoint | Who |
 |---|---|
-| `POST /ask` | admin, editor, manager |
-| `POST /docs`, `DELETE /docs/{doc_id}` | editor |
+| `GET /me`, `POST /ask` | admin, editor, manager |
+| `GET /docs`, `POST /docs`, `DELETE /docs/{doc_id}` | editor |
 | `GET /unanswered` | editor, manager |
 | `GET /audit` | manager |
-| `GET /health`, `GET /suggestions`, `/` | public |
+| `GET /health`, `GET /suggestions`, `/`, `/api-docs` (interactive API docs) | public |
 
 Missing or wrong key: `401`. Wrong role: `403`. No users configured: `503`.
 
@@ -61,7 +61,7 @@ Open http://localhost:8000 and enter an access key from `auth_users.example.json
 ## Test and evaluate
 
 ```bash
-pytest -q                                                 # 71 tests
+pytest -q                                                 # 77 tests
 python scripts/evaluate.py                                # 19 questions, local
 python scripts/evaluate.py --sweep                        # compare embedding weights
 python scripts/evaluate.py --url <url> --key <access-key> # against a running app

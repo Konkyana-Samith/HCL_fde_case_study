@@ -39,12 +39,14 @@ New admins keep asking support questions that the docs already answer. They shou
 
 | Endpoint | Admin | Editor | Manager |
 |---|---|---|---|
-| Ask a question (`POST /ask`) | Yes | Yes | Yes |
-| Add, update, delete docs (`POST /docs`, `DELETE /docs`) | No | Yes | No |
+| Sign in and ask a question (`GET /me`, `POST /ask`) | Yes | Yes | Yes |
+| List, add, update, delete docs (`/docs`) | No | Yes | No |
 | Unanswered report (`GET /unanswered`) | No | Yes | Yes |
 | Audit log (`GET /audit`) | No | No | Yes |
 
 Missing or wrong key: `401`. Wrong role: `403`. Keys are compared in constant time and loaded from an environment variable, never stored in code.
+
+The page (`index.html`) asks `GET /me` after sign-in and shows only that role's tabs: admins see **Ask**; editors also see **Help pages** (add, edit, delete) and **Unanswered**; managers also see **Unanswered** and **Audit log**. Hiding tabs is only for convenience: the server checks the role on every request.
 
 ## 6. Unanswered-question report
 
@@ -70,7 +72,7 @@ Test set: 5 given questions + 14 of mine (paraphrases, short keyword queries, ou
 *Measured on the first 16 questions.*
 
 - All 5 given questions pass and show the exact answer ("15 minutes", "10,000 rows", "60 requests per minute").
-- About 5 ms per question. 71 automated tests.
+- About 5 ms per question. 77 automated tests.
 - Embedding weights from 0.3 to 0.7 gave identical results: **the gate thresholds decide, not the weights**.
 - **Known wrong answer:** "Refund policy for monthly plans?" shows the *annual*-plan refund passage. Its meaning score (0.427) is almost the same as Q-2 (0.443), which must be answered, so no threshold can fix it.
 
@@ -99,7 +101,7 @@ Test set: 5 given questions + 14 of mine (paraphrases, short keyword queries, ou
 
 ## 11. Built vs not built
 
-**Built:** access-key authentication with admin, editor and manager roles; query and doc validation; doc upload, update and delete with audit log; chunking, BM25, embeddings, decision gate; unanswered-question report; search page with suggestion chips; rate limit per user; PII masking; keyword-only fallback; evaluation script; 71 tests; Dockerfile and Render config.
+**Built:** sign-in page and access-key authentication with admin, editor and manager roles, each with its own screens; query and doc validation; doc upload, update and delete with audit log; chunking, BM25, embeddings, decision gate; unanswered-question report; search page with suggestion chips; rate limit per user; PII masking; keyword-only fallback; evaluation script; 77 tests; Dockerfile and Render config.
 
 **Not built:** SSO login, a database (files are wiped on Render restart), thumbs-up/down feedback, LLM answer check.
 
