@@ -11,5 +11,5 @@ services:
         value: support@solstice.example
       - key: RATE_LIMIT_PER_MINUTE
         value: "30"
-      - key: REPORT_TOKEN
-        generateValue: true
+      - key: AUTH_USERS
+        sync: false

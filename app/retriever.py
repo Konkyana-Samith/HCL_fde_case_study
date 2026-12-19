@@ -1,4 +1,5 @@
 import json
+import logging
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -9,6 +10,7 @@ from .config import Settings
 from .text import tokenize
 
 REFUSAL_TEXT = "I don't have an answer for that in our documentation."
+log = logging.getLogger("docs_qa")
 
 
 @dataclass
@@ -27,9 +29,19 @@ class Answer:
         return asdict(self)
 
 
+def is_valid_doc(doc) -> bool:
+    return isinstance(doc, dict) and all(
+        isinstance(doc.get(k), str) and doc[k].strip() for k in ("doc_id", "title", "content")
+    )
+
+
 def load_docs(path: str) -> list[dict]:
     with open(path, encoding="utf-8") as f:
-        return json.load(f)["docs"]
+        raw = json.load(f).get("docs", [])
+    docs = [d for d in raw if is_valid_doc(d)]
+    if len(docs) != len(raw):
+        log.warning("skipped %d invalid doc(s) in %s", len(raw) - len(docs), path)
+    return docs
 
 
 class Retriever:
@@ -45,13 +57,17 @@ class Retriever:
         token_lists = [tokenize(t) for t in indexed_texts]
         self.chunk_terms = [set(t) for t in token_lists]
         self.bm25 = BM25(token_lists, settings.bm25_k1, settings.bm25_b)
-        self.vectors = embedder.embed(indexed_texts) if embedder else None
+        self.vectors = embedder.embed(indexed_texts) if embedder and indexed_texts else None
 
     @property
     def mode(self) -> str:
-        return "hybrid" if self.vectors is not None else "keyword_only"
+        if self.embedder is None:
+            return "keyword_only"
+        return "hybrid"
 
     def ask(self, question: str) -> Answer:
+        if not self.chunks:
+            return self._refuse(question, "no_documents", 0.0, None, 0.0)
         query_terms = tokenize(question)
         if not query_terms:
             return self._refuse(question, "no_meaningful_terms", 0.0, None, 0.0)

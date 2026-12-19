@@ -4,81 +4,87 @@ New admins type a question and get the exact passage from the docs that answers 
 
 ## What I built
 
+- **Authentication and roles:** every request carries a personal access key. **Admin** asks questions; **editor** also adds, updates and deletes help pages and reads the unanswered report; **manager** also reads the unanswered report and the audit log
+- **Validation:** questions 3–500 characters, docs checked on upload and on load, 30 questions per minute per user
 - Chunking that loses no text (the starter chunker dropped the end of every doc)
 - BM25 word search plus a local embedding model (no external API at question time)
 - A decision gate that answers or refuses, and shows answers as quotes from the named help page
-- A search page with LLM-generated, search-verified suggested questions and a contact-support link on refusals
-- An **unanswered-question report** (`GET /unanswered`): refused questions grouped by shared words and sorted by how often they're asked, so the docs team knows which page to write next
-- Rate limit, input limits, PII masking in logs, and a keyword-only fallback if the model can't load
-- An evaluation script (local or against the live URL) and 47 tests
+- **Doc management:** editors add or delete pages; the index is rebuilt and swapped in one step; every change is in the **audit log** with the editor's name
+- **Unanswered-question report:** refused questions grouped by shared words, sorted by how often they're asked
+- A search page with search-verified suggested questions and a contact-support link on refusals
+- PII masking, keyword-only fallback, an evaluation script and 71 tests
 
 ## Requirement → file
 
 | Requirement | File |
 |---|---|
+| Separate admin, editor and manager authorities | `app/auth.py`, `app/main.py` (`require`) |
+| Validate queries and docs | `app/main.py` (`AskRequest`, `DocIn`), `app/retriever.py` (`is_valid_doc`) |
 | Search across docs for the right passage | `app/chunker.py`, `app/bm25.py`, `app/embedder.py`, `app/retriever.py` |
 | Say "I don't know" instead of making things up | `app/retriever.py` (`_gate`) |
-| Report unanswered questions to the docs team | `app/reports.py`, `app/main.py` (`GET /unanswered`) |
-| Plain-English question box | `app/static/index.html`, `app/main.py` (`POST /ask`) |
-| Run end-to-end on the 5 questions | `scripts/evaluate.py`, `data/example_questions.json` |
+| Editors upload docs; audit of who changed what | `app/main.py` (`POST /docs`, `DELETE /docs`, `GET /audit`) |
+| Report unanswered questions | `app/reports.py`, `app/main.py` (`GET /unanswered`) |
+| Plain-English question box | `app/static/index.html` |
+| Run end-to-end on the 5 questions | `scripts/evaluate.py` |
 | Optional LLM use | `scripts/generate_suggestions.py` (offline suggested questions) |
-| Security: rate limit, input limits, PII masking | `app/guard.py`, `app/main.py` |
-| Tests | `tests/test_retriever.py`, `tests/test_chunker.py`, `tests/test_bm25.py`, `tests/test_guard.py`, `tests/test_reports.py`, `tests/test_api.py` |
-| Hosting | `Dockerfile`, `render.yaml` |
+| Rate limit, PII masking | `app/guard.py` |
+| Tests | `tests/` (`test_auth.py`, `test_api.py`, `test_retriever.py`, ...) |
 
 ## Key files
 
-`app/retriever.py` · `app/chunker.py` · `app/bm25.py` · `app/text.py` · `app/embedder.py` · `app/guard.py` · `app/reports.py` · `app/main.py` · `app/config.py` · `app/static/index.html` · `scripts/evaluate.py` · `scripts/generate_suggestions.py` · `tests/test_retriever.py` · `tests/test_chunker.py` · `Dockerfile`
+`app/main.py` · `app/auth.py` · `app/retriever.py` · `app/chunker.py` · `app/bm25.py` · `app/text.py` · `app/embedder.py` · `app/guard.py` · `app/reports.py` · `app/static/index.html` · `scripts/evaluate.py` · `tests/test_api.py` · `tests/test_auth.py` · `Dockerfile`
 
-## Run locally
+## Endpoints and roles
 
-```bash
+| Endpoint | Who |
+|---|---|
+| `POST /ask` | admin, editor, manager |
+| `POST /docs`, `DELETE /docs/{doc_id}` | editor |
+| `GET /unanswered` | editor, manager |
+| `GET /audit` | manager |
+| `GET /health`, `GET /suggestions`, `/` | public |
+
+Missing or wrong key: `401`. Wrong role: `403`. No users configured: `503`.
+
+## Run locally (Windows PowerShell)
+
+```powershell
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
+$env:AUTH_USERS = Get-Content auth_users.example.json -Raw
 python -m uvicorn app.main:app --port 8000
 ```
 
-Open http://localhost:8000. The first start downloads the embedding model (about 90 MB) into `.models/`.
+Open http://localhost:8000 and enter an access key from `auth_users.example.json` (demo keys only). The first start downloads the model into `.models/`.
 
 ## Test and evaluate
 
 ```bash
-pytest -q                                            # 47 tests
-python scripts/evaluate.py                           # 19 questions, writes eval_results.md
-python scripts/evaluate.py --keyword-only            # BM25 only
-python scripts/evaluate.py --sweep                   # compare embedding weights 0.3-0.7
-python scripts/evaluate.py --url <deployed-url>      # same test against the live app
-```
-
-Outcomes: **correct**, **safe miss** (refused, though the docs cover it), **WRONG** (wrong doc, or answered something not covered).
-
-## Unanswered-question report
-
-```bash
-curl -H "X-Report-Token: $REPORT_TOKEN" http://localhost:8000/unanswered
+pytest -q                                                 # 71 tests
+python scripts/evaluate.py                                # 19 questions, local
+python scripts/evaluate.py --sweep                        # compare embedding weights
+python scripts/evaluate.py --url <url> --key <access-key> # against a running app
 ```
 
 ## Deploy
 
-Render: create a Blueprint from the repo (it reads `render.yaml`, Docker runtime). The model is baked into the image at build time. Then check `/health` shows `"mode": "hybrid"`.
+Render Blueprint from the repo (`render.yaml`, Docker). Set `AUTH_USERS` in the Render dashboard with real keys (JSON like the example file). Check `/health` shows `"mode": "hybrid"` and `"auth_configured": true`.
 
-## Settings (environment variables)
+## Settings
 
-`MIN_COVERAGE` 0.6 · `MIN_COSINE` 0.35 · `STRONG_COSINE` 0.5 · `WEIGHT_BM25` / `WEIGHT_EMBEDDING` 0.6 / 0.4 · `BM25_B` 0.75 · `WHOLE_DOC_MAX_WORDS` 80 · `RATE_LIMIT_PER_MINUTE` 30 · `EMBEDDINGS_ENABLED` true · `ALLOWED_ORIGINS` empty · `REPORT_TOKEN` (enables the report; Render generates one)
+`AUTH_USERS` · `MIN_COVERAGE` 0.6 · `MIN_COSINE` 0.35 · `STRONG_COSINE` 0.5 · `WEIGHT_BM25` 0.6 · `BM25_B` 0.75 · `RATE_LIMIT_PER_MINUTE` 30 · `EMBEDDINGS_ENABLED` true
 
 ## Trade-offs
 
-- Quoted passages instead of LLM answers: can't invent facts, but less fluent.
-- Local embedding model: no data leaves the app, but uses more memory.
-- In-memory index: simple and fast for hundreds of docs, but one server only.
-- Thresholds were set from 19 test questions, which is a small set.
+- Quoted passages, not LLM answers: can't invent facts, but less fluent.
+- Access keys in an environment variable: simple and per-person, but no expiry and no SSO.
+- In-memory index rebuilt on every doc change: simple for hundreds of docs, one server only.
+- Thresholds were set from 19 test questions.
 
 ## Gaps and limitations
 
-- **Known wrong answer:** "Refund policy for monthly plans?" shows the *annual*-plan refund passage. No threshold fixes it; an LLM answer check is the next step.
-- Not built: doc upload with roles, audit log, thumbs-up/down feedback, persistent logs, LLM answer check.
-- Unanswered questions go to `data/unanswered.jsonl` and the app log. Render wipes the file on restart, so production needs a database.
-- Render free plan: sleeps when idle, 512 MB RAM.
-- Simple stemmer and English stop words; no typo handling or other languages.
-- Rate limit is in memory and per server; the client IP comes from `X-Forwarded-For`, which can be faked.
+- **Known wrong answer:** "Refund policy for monthly plans?" shows the *annual*-plan passage. Next step: an LLM answer check.
+- On Render the disk is wiped on restart: uploaded docs, the audit log and unanswered questions are lost. Production needs a database.
+- No login page or SSO; keys are managed by editing `AUTH_USERS`.
+- Not built: thumbs-up/down feedback, LLM answer check, typo tolerance, other languages.

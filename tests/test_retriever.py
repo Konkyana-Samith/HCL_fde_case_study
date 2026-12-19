@@ -60,3 +60,21 @@ def test_meaning_only_path_needs_strong_cosine(docs):
     exact_text = f"{retriever.chunks[3].title}. {retriever.chunks[3].text}"
     result = retriever.ask(exact_text)
     assert result.answered and result.reason == "meaning_only"
+
+
+def test_invalid_docs_are_skipped_on_load(tmp_path):
+    from app.retriever import load_docs
+
+    path = tmp_path / "docs.json"
+    path.write_text(json.dumps({"docs": [
+        {"doc_id": "D-1", "title": "Good", "content": "Reset your password from the login page."},
+        {"doc_id": "D-2", "title": "No content"},
+        {"doc_id": "D-3", "title": "Empty", "content": "   "},
+        "not a doc",
+    ]}))
+    assert [d["doc_id"] for d in load_docs(str(path))] == ["D-1"]
+
+
+def test_no_documents_refuses_instead_of_crashing():
+    result = Retriever([], Settings(embeddings_enabled=False)).ask("How do I reset my password?")
+    assert not result.answered and result.reason == "no_documents"

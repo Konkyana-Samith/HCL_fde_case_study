@@ -1,5 +1,7 @@
 # Solution Design: Docs Q&A Assistant
 
+Case Study 5 · Solstice Learning
+
 ## 1. Problem
 
 New admins keep asking support questions that the docs already answer. They should be able to type a question and get the answer straight from the docs. If the docs don't cover it, the tool must say **"I don't have an answer for that"**. It must never make something up.
@@ -7,6 +9,7 @@ New admins keep asking support questions that the docs already answer. They shou
 ## 2. Assumptions
 
 - **Users are newly joined admins.** They know technical terms (CSV, SSO, API) but not where things are in the docs, so many questions are short keyword searches.
+- **Three roles:** admins ask questions; editors on the support team maintain the help pages; managers review what's missing and who changed what. Each person has their own access key.
 - Docs are English and the same for every customer.
 - Hundreds of docs, light traffic.
 - An answer is the **exact passage plus its source page**, not generated text.
@@ -18,33 +21,44 @@ New admins keep asking support questions that the docs already answer. They shou
 
 ## 4. Architecture
 
-(See the diagram in SOLUTION_DESIGN.docx.)
+[[DIAGRAM]]
 
-1. **Chunking** (`chunker.py`): docs of 80 words or fewer stay whole; longer docs are split into 3-sentence pieces that overlap by one sentence. Nothing is lost.
-2. **Search:** **BM25** (`bm25.py`) matches words and is the main signal, since users know the terms. **Embeddings** (`embedder.py`, local model, no external API) match questions worded differently from the docs.
-3. **Decision gate** (`retriever.py`): answer if at least 60% of the question's words appear in the passage and the meaning score is ≥ 0.35, or if the meaning score alone is ≥ 0.5. Otherwise refuse.
-4. **Answer** shown as a quote from the named help page (best 1–2 sentences), so conditions like "annual plans only" stay visible.
-5. **Unanswered questions** are stored and reported to the docs team (see section 5).
-6. **Suggested first questions (GenAI)** (`generate_suggestions.py`): an LLM writes likely questions for each doc **offline**, and each is kept only if our own search answers it from that doc.
-7. **Guard** (`guard.py`, `main.py`): question length 3–500 characters, 30 questions per minute per IP, CORS off.
-8. **Fallback:** if the model can't load, the app runs keyword-only. `/health` shows the mode.
+*Figure 1. Every request passes authentication and validation. A question is scored by BM25 and embeddings, and the decision gate either answers with a quoted passage or refuses and stores the question. Editors' doc changes rebuild the index. Suggested questions are generated offline.*
 
-## 5. Unanswered-question report
+1. **Authentication and validation** (`auth.py`, `main.py`): every request carries a personal access key; the role decides what it may do. Questions must be 3–500 characters; docs are checked on upload and on load; 30 questions per minute per user.
+2. **Chunking** (`chunker.py`): docs of 80 words or fewer stay whole; longer docs are split into 3-sentence pieces that overlap by one sentence. Nothing is lost.
+3. **Search:** **BM25** (`bm25.py`) matches words and is the main signal, since users know the terms. **Embeddings** (`embedder.py`, local model, no external API) match questions worded differently from the docs.
+4. **Decision gate** (`retriever.py`): answer if at least 60% of the question's words appear in the passage and the meaning score is ≥ 0.35, or if the meaning score alone is ≥ 0.5. Otherwise refuse.
+5. **Answer** shown as a quote from the named help page (best 1–2 sentences), so conditions like "annual plans only" stay visible.
+6. **Doc management** (`main.py`): editors add, update or delete pages. A new index is built and swapped in one step, and each change is written to the **audit log** with the editor's name.
+7. **Unanswered questions** are stored and reported to the docs team (section 6).
+8. **Suggested first questions (GenAI)** (`generate_suggestions.py`): an LLM writes likely questions for each doc offline; each is kept only if our own search answers it from that doc.
+9. **Fallback:** if the model can't load, the app runs keyword-only. `/health` shows the mode.
 
-Every question the tool refuses is a gap in the docs, so refusals are treated as a product signal, not just an error.
+## 5. Roles and access
 
-- **Stored:** each refusal is appended to `data/unanswered.jsonl` and written to the app log (`main.py`), with emails and phone numbers masked first (`guard.py`).
-- **Grouped:** `GET /unanswered` (`reports.py`) groups questions that share at least half their meaningful words ("Do you support Zoom integration?" and "zoom integration" count as one topic) and sorts topics by how often they were asked, with up to 3 example wordings and the last time asked.
-- **Protected:** the report needs the `X-Report-Token` header. The token comes from an environment variable; if it isn't set, the endpoint is switched off.
-- **Used by:** the docs team, to decide which help page to write next. After a page is added, the same questions start being answered.
+| Endpoint | Admin | Editor | Manager |
+|---|---|---|---|
+| Ask a question (`POST /ask`) | Yes | Yes | Yes |
+| Add, update, delete docs (`POST /docs`, `DELETE /docs`) | No | Yes | No |
+| Unanswered report (`GET /unanswered`) | No | Yes | Yes |
+| Audit log (`GET /audit`) | No | No | Yes |
 
-**Limit:** on Render the file is wiped on restart, so production needs a database.
+Missing or wrong key: `401`. Wrong role: `403`. Keys are compared in constant time and loaded from an environment variable, never stored in code.
 
-## 6. Tech stack
+## 6. Unanswered-question report
 
-Python 3.12 · FastAPI · Uvicorn · NumPy · fastembed (`all-MiniLM-L6-v2`, ONNX) · BM25 written by hand · pytest · Docker · Render · Gemini (offline, for suggestions only)
+Every refused question is a gap in the docs, so refusals are treated as a product signal, not just an error.
 
-## 7. Results
+- **Stored:** each refusal is appended to `data/unanswered.jsonl` and the app log, with emails and phone numbers masked first (`guard.py`).
+- **Grouped:** `GET /unanswered` (`reports.py`) groups questions that share at least half their meaningful words ("Do you support Zoom integration?" and "zoom integration" count as one topic) and sorts topics by how often they're asked.
+- **Used by:** editors, to decide which page to write next. Once it's added, the same questions start being answered.
+
+## 7. Tech stack
+
+Python 3.12 · FastAPI · Uvicorn · Pydantic · NumPy · fastembed (`all-MiniLM-L6-v2`, ONNX) · BM25 written by hand · pytest · Docker · Render · Gemini (offline, for suggestions only)
+
+## 8. Results
 
 Test set: 5 given questions + 14 of mine (paraphrases, short keyword queries, out-of-scope). Script: `scripts/evaluate.py`.
 
@@ -56,42 +70,42 @@ Test set: 5 given questions + 14 of mine (paraphrases, short keyword queries, ou
 *Measured on the first 16 questions.*
 
 - All 5 given questions pass and show the exact answer ("15 minutes", "10,000 rows", "60 requests per minute").
-- About 5 ms per question.
+- About 5 ms per question. 71 automated tests.
 - Embedding weights from 0.3 to 0.7 gave identical results: **the gate thresholds decide, not the weights**.
-- The meaning-alone bar of 0.5 sits between the highest out-of-scope score (0.43) and the lowest in-scope one (0.50).
 - **Known wrong answer:** "Refund policy for monthly plans?" shows the *annual*-plan refund passage. Its meaning score (0.427) is almost the same as Q-2 (0.443), which must be answered, so no threshold can fix it.
 
-## 8. Trade-offs
+## 9. Trade-offs
 
 | Choice | Why | Cost |
 |---|---|---|
 | Quote the passage, no LLM answer | Can't invent facts | Less fluent |
 | Local embedding model | No data leaves the app; works if external APIs are banned | More memory |
-| In-memory index | Fast and simple for hundreds of docs | Single server only |
+| Personal access keys | Simple, and every action is tied to a person | No expiry, no SSO |
+| In-memory index, rebuilt on change | Fast and simple for hundreds of docs | Single server only |
+| Files for docs, audit and unanswered | No database to run | Render wipes them on restart |
 | Thresholds as settings | Tuned without code changes | Set from only 19 test questions |
-| Render free plan | Quick to deploy | Sleeps when idle; 512 MB RAM |
 
-## 9. If a requirement changes
+## 10. If a requirement changes
 
 | New requirement | How the design copes |
 |---|---|
-| **10× docs or traffic** | Fine up to thousands of docs. Beyond that, move the index to a search service (e.g. Elasticsearch) so several servers can share it |
+| **10× docs or traffic** | Fine up to thousands of docs. Beyond that, move the index to a search service (e.g. Elasticsearch) and the files to a database, so several servers can share them |
 | **External APIs banned** | Already met: the model runs inside the app. The LLM is only used offline for suggestions; otherwise suggestions are hand-written |
 | **Answers must be written by an LLM** | Generate from the retrieved passage only, with the source cited, and only after the gate passes. The gate still decides whether to answer |
-| **Docs change daily** | Rebuild the index on upload (seconds for hundreds of docs), then swap it in one step |
-| **Different docs per customer** | Tag each chunk with a customer ID and filter every search by it |
-| **Other languages** | Switch to a multilingual embedding model; BM25 needs per-language stop words |
+| **Docs change daily** | Already supported: editors upload, and the index is rebuilt in seconds and swapped in one step. Needs persistent storage in production |
+| **Login through company SSO** | Replace access keys with the SSO identity in `auth.py`; roles and endpoint rules stay the same |
+| **Different docs per customer** | Tag each chunk with a customer ID and filter every search by the user's customer |
 | **Zero wrong answers** | Raise the thresholds (more refusals) and add the LLM answer check |
 
-## 10. Built vs not built
+## 11. Built vs not built
 
-**Built:** chunking, BM25, embeddings, decision gate, search page with suggestion chips and contact-support link, rate limit, input limits, PII masking, unanswered-question report, keyword-only fallback, evaluation script, 47 tests, Dockerfile, Render config.
+**Built:** access-key authentication with admin, editor and manager roles; query and doc validation; doc upload, update and delete with audit log; chunking, BM25, embeddings, decision gate; unanswered-question report; search page with suggestion chips; rate limit per user; PII masking; keyword-only fallback; evaluation script; 71 tests; Dockerfile and Render config.
 
-**Not built:** doc upload with roles, audit log, thumbs-up/down feedback, a database for unanswered questions (the file is wiped on restart), LLM answer check.
+**Not built:** SSO login, a database (files are wiped on Render restart), thumbs-up/down feedback, LLM answer check.
 
-## 11. With more time
+## 12. With more time
 
 1. **LLM check** that the passage really answers the question, to fix the monthly-refund case.
-2. **Real admin questions** from logs to re-tune the thresholds.
-3. **Feedback and persistent logs** to measure wrong answers in production.
-4. **Doc upload** for the support team, with roles and an audit log.
+2. **A database** for docs, the audit log and unanswered questions, so nothing is lost on restart.
+3. **SSO login** instead of access keys.
+4. **Real admin questions** from the unanswered report to re-tune the thresholds.

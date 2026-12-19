@@ -1,0 +1,5 @@
+{
+  "demo-admin-key-change-me-0001": {"name": "new-admin", "role": "admin"},
+  "demo-editor-key-change-me-0002": {"name": "docs-editor", "role": "editor"},
+  "demo-manager-key-change-me-0003": {"name": "support-manager", "role": "manager"}
+}

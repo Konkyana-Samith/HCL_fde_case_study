@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 import urllib.request
 from dataclasses import replace
@@ -29,11 +30,11 @@ def classify(expected: str | None, answered: bool, doc_id: str | None) -> str:
     return "correct" if doc_id == expected else "WRONG"
 
 
-def ask_url(url: str, question: str) -> dict:
+def ask_url(url: str, question: str, access_key: str) -> dict:
     req = urllib.request.Request(
         url.rstrip("/") + "/ask",
         data=json.dumps({"question": question}).encode(),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {access_key}"},
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.loads(resp.read())
@@ -74,6 +75,7 @@ def to_markdown(rows, mode: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate the docs Q&A assistant")
     parser.add_argument("--url", help="Evaluate a running deployment instead of the local code")
+    parser.add_argument("--key", default=os.environ.get("ACCESS_KEY", ""), help="Access key for --url (or set ACCESS_KEY)")
     parser.add_argument("--keyword-only", action="store_true", help="Disable embeddings")
     parser.add_argument("--sweep", action="store_true", help="Compare embedding weights 0.3-0.7")
     parser.add_argument("--out", default=str(ROOT / "eval_results.md"))
@@ -81,7 +83,9 @@ def main() -> int:
     questions = load_questions()
 
     if args.url:
-        rows, mode = run(lambda q: ask_url(args.url, q), questions), f"live: {args.url}"
+        if not args.key:
+            parser.error("--url needs an access key: pass --key or set ACCESS_KEY")
+        rows, mode = run(lambda q: ask_url(args.url, q, args.key), questions), f"live: {args.url}"
     else:
         settings = Settings.from_env()
         if args.keyword_only:

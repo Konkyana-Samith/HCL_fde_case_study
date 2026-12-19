@@ -4,3 +4,4 @@ __pycache__/
 .env
 data/unanswered.jsonl
 .models/
+data/audit.jsonl

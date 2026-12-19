@@ -31,7 +31,8 @@ class Settings:
     rate_limit_per_minute: int = 30
     allowed_origins: list[str] = field(default_factory=list)
     support_email: str = "support@solstice.example"
-    report_token: str = ""
+    auth_users: str = ""
+    audit_path: str = "data/audit.jsonl"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -55,5 +56,6 @@ class Settings:
             rate_limit_per_minute=_int("RATE_LIMIT_PER_MINUTE", cls.rate_limit_per_minute),
             allowed_origins=[o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()],
             support_email=os.environ.get("SUPPORT_EMAIL", cls.support_email),
-            report_token=os.environ.get("REPORT_TOKEN", ""),
+            auth_users=os.environ.get("AUTH_USERS", ""),
+            audit_path=os.environ.get("AUDIT_PATH", cls.audit_path),
         )
