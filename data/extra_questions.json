@@ -1,0 +1,89 @@
+{
+  "note": "Hand-written extended test set: plain-language paraphrases, short keyword queries and out-of-scope questions. Not from the customer.",
+  "questions": [
+    {
+      "question_id": "X-01",
+      "question": "I forgot my login password, what should I do?",
+      "expected_doc_id": "D-01",
+      "kind": "paraphrase"
+    },
+    {
+      "question_id": "X-02",
+      "question": "My reset email never arrived",
+      "expected_doc_id": "D-01",
+      "kind": "paraphrase"
+    },
+    {
+      "question_id": "X-03",
+      "question": "How do I add a new colleague to our workspace?",
+      "expected_doc_id": "D-02",
+      "kind": "paraphrase"
+    },
+    {
+      "question_id": "X-04",
+      "question": "Can I download a report as a spreadsheet?",
+      "expected_doc_id": "D-03",
+      "kind": "paraphrase"
+    },
+    {
+      "question_id": "X-05",
+      "question": "When will I be charged each month?",
+      "expected_doc_id": "D-04",
+      "kind": "paraphrase"
+    },
+    {
+      "question_id": "X-06",
+      "question": "How do I set up SAML login?",
+      "expected_doc_id": "D-05",
+      "kind": "paraphrase"
+    },
+    {
+      "question_id": "X-07",
+      "question": "What happens if I send too many API requests?",
+      "expected_doc_id": "D-06",
+      "kind": "paraphrase"
+    },
+    {
+      "question_id": "X-08",
+      "question": "Do you support Zoom integration?",
+      "expected_doc_id": null,
+      "kind": "out_of_scope"
+    },
+    {
+      "question_id": "X-09",
+      "question": "How do I delete my account?",
+      "expected_doc_id": null,
+      "kind": "out_of_scope"
+    },
+    {
+      "question_id": "X-10",
+      "question": "What is the refund policy for monthly plans?",
+      "expected_doc_id": null,
+      "kind": "out_of_scope_tricky"
+    },
+    {
+      "question_id": "X-11",
+      "question": "Is there a mobile app?",
+      "expected_doc_id": null,
+      "kind": "out_of_scope"
+    },
+    {
+      "question_id": "S-01",
+      "question": "CSV maximum",
+      "expected_doc_id": "D-03",
+      "kind": "short_query"
+    },
+    {
+      "question_id": "S-02",
+      "question": "password expiry",
+      "expected_doc_id": "D-01",
+      "kind": "short_query"
+    },
+    {
+      "question_id": "S-03",
+      "question": "SSO setup",
+      "expected_doc_id": "D-05",
+      "kind": "short_query"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: solstice-docs-qa
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: EMBEDDINGS_ENABLED
+        value: "true"
+      - key: SUPPORT_EMAIL
+        value: support@solstice.example
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
+      - key: REPORT_TOKEN
+        generateValue: true

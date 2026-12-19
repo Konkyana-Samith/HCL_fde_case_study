@@ -1,0 +1,11 @@
+{
+  "note": "Hand-written fallback candidates for when no LLM is available. Run scripts/generate_suggestions.py --gemini to replace them with LLM-generated ones.",
+  "candidates": [
+    {"question": "How do I reset my password?", "doc_id": "D-01", "source": "manual"},
+    {"question": "How do I invite my team?", "doc_id": "D-02", "source": "manual"},
+    {"question": "How do I export a report to CSV?", "doc_id": "D-03", "source": "manual"},
+    {"question": "When does my billing cycle renew?", "doc_id": "D-04", "source": "manual"},
+    {"question": "How do I set up single sign-on?", "doc_id": "D-05", "source": "manual"},
+    {"question": "What are the API rate limits?", "doc_id": "D-06", "source": "manual"}
+  ]
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solstice Help</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 680px; margin: 48px auto; padding: 0 16px; color: #1f2933; }
+  h1 { font-size: 22px; font-weight: 600; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; padding: 10px 12px; font-size: 16px; border: 1px solid #c3c9d0; border-radius: 8px; }
+  button { padding: 10px 16px; font-size: 15px; border: 0; border-radius: 8px; background: #2c5f8a; color: #fff; cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .chip { background: #eef3f8; color: #2c5f8a; border: 1px solid #c9d8e6; padding: 6px 12px; border-radius: 16px; font-size: 14px; }
+  .card { margin-top: 20px; padding: 16px; border: 1px solid #dde2e7; border-radius: 10px; }
+  .source { margin-top: 10px; font-size: 13px; color: #5b6770; }
+  .from { font-size: 13px; color: #5b6770; margin-bottom: 6px; }
+  .quote { border-left: 3px solid #2c5f8a; padding-left: 12px; margin: 0; }
+  .error { color: #a12c2c; font-size: 14px; margin-top: 6px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>Ask the Solstice docs</h1>
+<form id="ask-form">
+  <input id="question" maxlength="500" placeholder="e.g. How do I reset my password?" autocomplete="off">
+  <button type="submit">Ask</button>
+</form>
+<div id="error" class="error hidden"></div>
+<div id="chips" class="chips"></div>
+<div id="result" class="card hidden">
+  <div id="from" class="from hidden"></div>
+  <p id="answer"></p>
+  <div id="source" class="source"></div>
+  <div id="support" class="source hidden"><a id="support-link" href="#">Contact support about this question</a></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let supportEmail = "";
+
+function showError(message) {
+  $("error").textContent = message;
+  $("error").classList.toggle("hidden", !message);
+}
+
+async function ask(question) {
+  question = question.trim();
+  if (question.length < 3) { showError("Type a question of at least 3 characters."); return; }
+  showError("");
+  const res = await fetch("/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+  });
+  if (res.status === 429) { showError("Too many questions. Please wait a moment."); return; }
+  if (!res.ok) { showError("Something went wrong. Please try again."); return; }
+  const data = await res.json();
+  $("result").classList.remove("hidden");
+  $("from").textContent = data.answered ? `From the help page "${data.title}":` : "";
+  $("from").classList.toggle("hidden", !data.answered);
+  $("answer").textContent = data.answer;
+  $("answer").className = data.answered ? "quote" : "";
+  $("source").textContent = data.answered ? `Please check the full page (${data.doc_id}) if your case differs.` : "";
+  $("support").classList.toggle("hidden", data.answered);
+  const mail = data.support_email || supportEmail;
+  $("support-link").href = `mailto:${mail}?subject=${encodeURIComponent("Docs question")}&body=${encodeURIComponent(question)}`;
+}
+
+$("ask-form").addEventListener("submit", (e) => { e.preventDefault(); ask($("question").value); });
+$("question").addEventListener("input", () => showError(""));
+
+fetch("/suggestions").then((r) => r.json()).then((data) => {
+  supportEmail = data.support_email;
+  for (const s of data.suggestions) {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.type = "button";
+    chip.textContent = s.question;
+    chip.addEventListener("click", () => { $("question").value = s.question; ask(s.question); });
+    $("chips").appendChild(chip);
+  }
+});
+</script>
+</body>
+</html>

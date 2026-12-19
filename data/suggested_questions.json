@@ -1,0 +1,33 @@
+{
+  "suggestions": [
+    {
+      "question": "How do I reset my password?",
+      "doc_id": "D-01",
+      "source": "manual",
+      "verified_mode": "keyword_only",
+      "reason": "keyword_match"
+    },
+    {
+      "question": "How do I invite my team?",
+      "doc_id": "D-02",
+      "source": "manual",
+      "verified_mode": "keyword_only",
+      "reason": "keyword_match"
+    },
+    {
+      "question": "How do I export a report to CSV?",
+      "doc_id": "D-03",
+      "source": "manual",
+      "verified_mode": "keyword_only",
+      "reason": "keyword_match"
+    },
+    {
+      "question": "When does my billing cycle renew?",
+      "doc_id": "D-04",
+      "source": "manual",
+      "verified_mode": "keyword_only",
+      "reason": "keyword_match"
+    }
+  ],
+  "rejected": []
+}
